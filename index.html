@@ -4,7 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Calculadora de Notas</title>
+  <title>Calculadora de Notas - Nuvem</title>
+  <!-- SDK do Firebase (Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -48,7 +51,6 @@
       display: none !important;
     }
 
-    /* Buttons */
     .btn {
       display: inline-flex;
       align-items: center;
@@ -61,7 +63,6 @@
       font-weight: 600;
       cursor: pointer;
       transition: all 0.18s ease;
-      text-decoration: none;
     }
 
     .btn-primary {
@@ -103,15 +104,30 @@
       font-size: 0.84rem;
     }
 
-    .btn-danger-confirm:hover {
-      background: #dc2626;
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--success-bg);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      margin-bottom: 10px;
     }
 
-    /* Profile Screen */
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
     .profile-header {
       text-align: center;
       margin-bottom: 28px;
-      padding-top: 12px;
+      padding-top: 8px;
     }
 
     .profile-header h1 {
@@ -123,6 +139,17 @@
     .profile-header p {
       color: var(--text-muted);
       font-size: 0.95rem;
+    }
+
+    .config-alert {
+      background: var(--danger-bg);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      padding: 14px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      font-size: 0.88rem;
+      text-align: center;
     }
 
     .profiles-grid {
@@ -142,7 +169,6 @@
       align-items: center;
       text-align: center;
       transition: transform 0.15s ease, border-color 0.15s ease;
-      position: relative;
     }
 
     .profile-card:hover {
@@ -258,19 +284,6 @@
       transform: scale(1.15);
     }
 
-    .backup-bar {
-      display: flex;
-      justify-content: center;
-      gap: 10px;
-      margin-top: 24px;
-      flex-wrap: wrap;
-    }
-
-    .backup-bar .btn {
-      font-size: 0.82rem;
-      padding: 8px 12px;
-    }
-
     /* Calculator Top Bar */
     .top-bar {
       display: flex;
@@ -342,7 +355,6 @@
       font-weight: 600;
     }
 
-    /* Subject Cards */
     .subjects-list {
       display: flex;
       flex-direction: column;
@@ -411,11 +423,6 @@
       font-size: 1.2rem;
       font-weight: 700;
       outline: none;
-    }
-
-    .grade-box input::placeholder {
-      color: #475569;
-      font-weight: 400;
     }
 
     .result-banner {
@@ -500,21 +507,6 @@
       border-radius: var(--radius);
       color: var(--text-muted);
     }
-
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #10b981;
-      color: #06281e;
-      font-weight: 700;
-      padding: 10px 18px;
-      border-radius: 999px;
-      font-size: 0.88rem;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
-      z-index: 999;
-    }
   </style>
 </head>
 <body>
@@ -522,13 +514,18 @@
     <!-- TELA 1: SELEÇÃO DE PERFIS -->
     <div id="view-profiles">
       <div class="profile-header">
+        <div class="sync-pill"><span class="sync-dot"></span><span id="sync-status-text">Conectando à nuvem...</span></div>
         <h1>Calculadora de Notas</h1>
-        <p>Selecione seu perfil ou crie um novo. Tudo fica salvo automaticamente neste aparelho.</p>
+        <p>Perfis sincronizados em tempo real entre todos que acessarem o link.</p>
+      </div>
+
+      <div id="config-alert" class="config-alert hidden">
+        Falta colar o seu <strong>firebaseConfig</strong> no código HTML para ativar a sincronização na nuvem.
       </div>
 
       <div id="profiles-grid" class="profiles-grid"></div>
       <div id="empty-profiles-msg" class="empty-profiles-msg hidden">
-        Nenhum perfil cadastrado no momento. Crie um perfil abaixo para começar!
+        Nenhum perfil na nuvem ainda. Crie o primeiro perfil abaixo!
       </div>
 
       <div class="new-profile-box">
@@ -545,16 +542,6 @@
           Criar e Entrar
         </button>
       </div>
-
-      <div class="backup-bar">
-        <button type="button" id="btn-export-backup" class="btn btn-secondary">
-          Salvar Backup (.json)
-        </button>
-        <button type="button" id="btn-import-backup" class="btn btn-secondary">
-          Restaurar Backup
-        </button>
-        <input type="file" id="file-import-backup" accept=".json" class="hidden" />
-      </div>
     </div>
 
     <!-- TELA 2: CALCULADORA DO USUÁRIO -->
@@ -563,7 +550,7 @@
         <div class="active-user-info">
           <div id="active-avatar" class="avatar-sm"></div>
           <div>
-            <div style="font-size: 0.78rem; color: var(--text-muted);">Perfil ativo</div>
+            <div style="font-size: 0.78rem; color: var(--text-muted);">Perfil sincronizado</div>
             <div id="active-user-name" style="font-weight: 700; font-size: 1.05rem;"></div>
           </div>
         </div>
@@ -596,19 +583,39 @@
     </div>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
-
   <script>
     (function () {
-      const COLORS = ["#3b82f6", "#10b981", "#8b5cf6", "#f59e0b", "#ef4444", "#ec4899", "#06b6d4"];
-      const PROFILES_KEY = "fametro_calc_profiles_v3";
-      const INITIALIZED_KEY = "fametro_calc_initialized_v3";
+      // =========================================================================
+      // COLE AQUI O SEU OBJETO firebaseConfig GERADO NO CONSOLE DO FIREBASE:
+      // =========================================================================
+      // Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
 
+// Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyBjYrav771iqFVT1-pj8gUzPLll9rEuFyI",
+  authDomain: "calculadora-notas-69d98.firebaseapp.com",
+  databaseURL: "https://calculadora-notas-69d98-default-rtdb.firebaseio.com",
+  projectId: "calculadora-notas-69d98",
+  storageBucket: "calculadora-notas-69d98.firebasestorage.app",
+  messagingSenderId: "200359407775",
+  appId: "1:200359407775:web:0735b5cc921d2b6a3b72aa"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+      // =========================================================================
+
+      const COLORS = ["#3b82f6", "#10b981", "#8b5cf6", "#f59e0b", "#ef4444", "#ec4899", "#06b6d4"];
       let selectedColor = COLORS[0];
-      let profiles = [];
+      let profilesMap = {};
       let activeProfileId = null;
+      let activeUserRef = null;
       let confirmDeleteId = null;
       let confirmDeleteTimer = null;
+      let saveDebounceTimer = null;
 
       let userData = {
         rules: { pass: 6, n3Min: 4, n3Pass: 5 },
@@ -617,6 +624,8 @@
 
       const viewProfiles = document.getElementById("view-profiles");
       const viewCalculator = document.getElementById("view-calculator");
+      const syncStatusText = document.getElementById("sync-status-text");
+      const configAlert = document.getElementById("config-alert");
       const profilesGrid = document.getElementById("profiles-grid");
       const emptyProfilesMsg = document.getElementById("empty-profiles-msg");
       const newProfileNameInput = document.getElementById("new-profile-name");
@@ -630,51 +639,32 @@
       const ruleN3PassInput = document.getElementById("rule-n3-pass");
       const btnAddSubject = document.getElementById("btn-add-subject");
       const subjectsList = document.getElementById("subjects-list");
-      const btnExportBackup = document.getElementById("btn-export-backup");
-      const btnImportBackup = document.getElementById("btn-import-backup");
-      const fileImportBackup = document.getElementById("file-import-backup");
-      const toastEl = document.getElementById("toast");
 
-      function showToast(msg) {
-        toastEl.textContent = msg;
-        toastEl.classList.remove("hidden");
-        setTimeout(function () {
-          toastEl.classList.add("hidden");
-        }, 2800);
+      if (!firebaseConfig.apiKey || firebaseConfig.apiKey.includes("COLE_SUA_API_KEY")) {
+        configAlert.classList.remove("hidden");
+        syncStatusText.textContent = "Aguardando configuração";
+        renderColorPicker();
+        return;
       }
 
-      function loadProfiles() {
-        const raw = localStorage.getItem(PROFILES_KEY);
-        const alreadyInit = localStorage.getItem(INITIALIZED_KEY);
+      firebase.initializeApp(firebaseConfig);
+      const db = firebase.database();
+      const rootRef = db.ref("calculadora_faculdade");
 
-        if (raw) {
-          try {
-            profiles = JSON.parse(raw);
-          } catch (e) {
-            profiles = [];
-          }
+      // Monitora status da conexão
+      db.ref(".info/connected").on("value", function (snap) {
+        if (snap.val() === true) {
+          syncStatusText.textContent = "Online e sincronizado";
+        } else {
+          syncStatusText.textContent = "Reconectando...";
         }
+      });
 
-        if (!alreadyInit && (!Array.isArray(profiles) || profiles.length === 0)) {
-          const defaultId = "user_" + Date.now();
-          profiles = [{ id: defaultId, name: "Meu Perfil", color: COLORS[0] }];
-          saveProfiles();
-
-          const defaultData = {
-            rules: { pass: 6, n3Min: 4, n3Pass: 5 },
-            subjects: [
-              { id: "sub_1", name: "Tecnologias Veiculares", n1: "7.5", parcial: "9", n2: "", n3: "" },
-              { id: "sub_2", name: "Matéria Exemplo 2", n1: "0", parcial: "7.5", n2: "", n3: "" }
-            ]
-          };
-          localStorage.setItem("fametro_data_" + defaultId, JSON.stringify(defaultData));
-        }
-      }
-
-      function saveProfiles() {
-        localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
-        localStorage.setItem(INITIALIZED_KEY, "1");
-      }
+      // Ouve lista de perfis em tempo real
+      rootRef.child("profiles").on("value", function (snapshot) {
+        profilesMap = snapshot.val() || {};
+        renderProfilesScreen();
+      });
 
       function getInitials(name) {
         const parts = name.trim().split(/\s+/);
@@ -689,7 +679,6 @@
           dot.type = "button";
           dot.className = "color-dot" + (color === selectedColor ? " selected" : "");
           dot.style.backgroundColor = color;
-          dot.setAttribute("aria-label", "Selecionar cor " + color);
           dot.addEventListener("click", function () {
             selectedColor = color;
             renderColorPicker();
@@ -700,8 +689,9 @@
 
       function renderProfilesScreen() {
         profilesGrid.innerHTML = "";
+        const ids = Object.keys(profilesMap);
 
-        if (profiles.length === 0) {
+        if (ids.length === 0) {
           profilesGrid.classList.add("hidden");
           emptyProfilesMsg.classList.remove("hidden");
           return;
@@ -710,12 +700,9 @@
         profilesGrid.classList.remove("hidden");
         emptyProfilesMsg.classList.add("hidden");
 
-        profiles.forEach(function (profile) {
-          let subCount = 0;
-          try {
-            const d = JSON.parse(localStorage.getItem("fametro_data_" + profile.id) || "{}");
-            if (Array.isArray(d.subjects)) subCount = d.subjects.length;
-          } catch (e) {}
+        ids.forEach(function (id) {
+          const profile = profilesMap[id];
+          const subCount = Array.isArray(profile.subjects) ? profile.subjects.length : 0;
 
           const card = document.createElement("div");
           card.className = "profile-card";
@@ -723,11 +710,11 @@
           const avatar = document.createElement("div");
           avatar.className = "avatar";
           avatar.style.backgroundColor = profile.color || COLORS[0];
-          avatar.textContent = getInitials(profile.name);
+          avatar.textContent = getInitials(profile.name || "U");
 
           const title = document.createElement("div");
           title.className = "profile-name";
-          title.textContent = profile.name;
+          title.textContent = profile.name || "Sem nome";
 
           const meta = document.createElement("div");
           meta.className = "profile-meta";
@@ -741,22 +728,22 @@
           enterBtn.className = "btn btn-primary";
           enterBtn.textContent = "Entrar";
           enterBtn.addEventListener("click", function () {
-            openProfile(profile.id);
+            openProfile(id);
           });
 
-          const isConfirming = confirmDeleteId === profile.id;
+          const isConfirming = confirmDeleteId === id;
           const delBtn = document.createElement("button");
           delBtn.type = "button";
           delBtn.className = isConfirming ? "btn btn-danger-confirm" : "btn btn-danger";
           delBtn.textContent = isConfirming ? "Confirmar?" : "Apagar";
 
           delBtn.addEventListener("click", function () {
-            if (confirmDeleteId === profile.id) {
+            if (confirmDeleteId === id) {
               clearTimeout(confirmDeleteTimer);
               confirmDeleteId = null;
-              deleteProfile(profile.id);
+              rootRef.child("profiles/" + id).remove();
             } else {
-              confirmDeleteId = profile.id;
+              confirmDeleteId = id;
               renderProfilesScreen();
               clearTimeout(confirmDeleteTimer);
               confirmDeleteTimer = setTimeout(function () {
@@ -784,66 +771,68 @@
           return;
         }
         const id = "user_" + Date.now();
-        profiles.push({ id: id, name: name, color: selectedColor });
-        saveProfiles();
-
-        const initialUserData = {
+        const newProfile = {
+          name: name,
+          color: selectedColor,
           rules: { pass: 6, n3Min: 4, n3Pass: 5 },
           subjects: [
             { id: "sub_" + Date.now(), name: "Disciplina 1", n1: "", parcial: "", n2: "", n3: "" }
           ]
         };
-        localStorage.setItem("fametro_data_" + id, JSON.stringify(initialUserData));
-        newProfileNameInput.value = "";
-        openProfile(id);
-      }
 
-      function deleteProfile(id) {
-        profiles = profiles.filter(function (p) {
-          return p.id !== id;
+        rootRef.child("profiles/" + id).set(newProfile).then(function () {
+          newProfileNameInput.value = "";
+          openProfile(id);
         });
-        saveProfiles();
-        localStorage.removeItem("fametro_data_" + id);
-        renderProfilesScreen();
-        showToast("Perfil apagado.");
       }
 
       function openProfile(id) {
-        const profile = profiles.find(function (p) {
-          return p.id === id;
-        });
+        const profile = profilesMap[id];
         if (!profile) return;
 
         confirmDeleteId = null;
         activeProfileId = id;
         activeAvatar.style.backgroundColor = profile.color || COLORS[0];
-        activeAvatar.textContent = getInitials(profile.name);
-        activeUserName.textContent = profile.name;
+        activeAvatar.textContent = getInitials(profile.name || "U");
+        activeUserName.textContent = profile.name || "Sem nome";
 
-        const raw = localStorage.getItem("fametro_data_" + id);
-        if (raw) {
-          try {
-            userData = JSON.parse(raw);
-          } catch (e) {
-            userData = { rules: { pass: 6, n3Min: 4, n3Pass: 5 }, subjects: [] };
-          }
-        } else {
-          userData = { rules: { pass: 6, n3Min: 4, n3Pass: 5 }, subjects: [] };
+        if (activeUserRef) {
+          activeUserRef.off();
         }
 
-        if (!userData.rules) userData.rules = { pass: 6, n3Min: 4, n3Pass: 5 };
-        if (!Array.isArray(userData.subjects)) userData.subjects = [];
+        activeUserRef = rootRef.child("profiles/" + id);
+        activeUserRef.on("value", function (snapshot) {
+          const val = snapshot.val();
+          if (!val) {
+            switchToProfiles();
+            return;
+          }
+          userData.rules = val.rules || { pass: 6, n3Min: 4, n3Pass: 5 };
+          userData.subjects = Array.isArray(val.subjects) ? val.subjects : [];
 
-        rulePassInput.value = userData.rules.pass;
-        ruleN3MinInput.value = userData.rules.n3Min;
-        ruleN3PassInput.value = userData.rules.n3Pass;
+          if (document.activeElement !== rulePassInput) rulePassInput.value = userData.rules.pass;
+          if (document.activeElement !== ruleN3MinInput) ruleN3MinInput.value = userData.rules.n3Min;
+          if (document.activeElement !== ruleN3PassInput) ruleN3PassInput.value = userData.rules.n3Pass;
+
+          // Só re-renderiza se o usuário não estiver digitando em um campo no momento
+          const activeTag = document.activeElement ? document.activeElement.tagName : "";
+          if (activeTag !== "INPUT") {
+            renderSubjects();
+          }
+        });
 
         viewProfiles.classList.add("hidden");
         viewCalculator.classList.remove("hidden");
+        userData.rules = profile.rules || { pass: 6, n3Min: 4, n3Pass: 5 };
+        userData.subjects = Array.isArray(profile.subjects) ? profile.subjects : [];
         renderSubjects();
       }
 
       function switchToProfiles() {
+        if (activeUserRef) {
+          activeUserRef.off();
+          activeUserRef = null;
+        }
         activeProfileId = null;
         confirmDeleteId = null;
         viewCalculator.classList.add("hidden");
@@ -853,7 +842,13 @@
 
       function saveUserData() {
         if (!activeProfileId) return;
-        localStorage.setItem("fametro_data_" + activeProfileId, JSON.stringify(userData));
+        clearTimeout(saveDebounceTimer);
+        saveDebounceTimer = setTimeout(function () {
+          rootRef.child("profiles/" + activeProfileId).update({
+            rules: userData.rules,
+            subjects: userData.subjects
+          });
+        }, 250);
       }
 
       function parseGrade(val) {
@@ -955,8 +950,7 @@
             badge: "Exame Final (N3)",
             text: "Média Geral: " + fmt(mediaGeral) + ". Precisa tirar " + fmt(neededInN3) + " na N3 para atingir " + fmt(n3PassTarget) + ".",
             showN3: true,
-            neededInN3: neededInN3,
-            mediaGeral: mediaGeral
+            neededInN3: neededInN3
           };
         }
 
@@ -967,8 +961,7 @@
             badge: "Aprovado na N3",
             text: "Média Geral: " + fmt(mediaGeral) + " | Média Final pós-N3: " + fmt(mediaFinal) + " — Aprovado!",
             showN3: true,
-            neededInN3: neededInN3,
-            mediaGeral: mediaGeral
+            neededInN3: neededInN3
           };
         } else {
           return {
@@ -976,8 +969,7 @@
             badge: "Reprovado na N3",
             text: "Média Geral: " + fmt(mediaGeral) + " | Média Final pós-N3: " + fmt(mediaFinal) + " (precisava de " + fmt(n3PassTarget) + ").",
             showN3: true,
-            neededInN3: neededInN3,
-            mediaGeral: mediaGeral
+            neededInN3: neededInN3
           };
         }
       }
@@ -1003,7 +995,7 @@
           const titleInput = document.createElement("input");
           titleInput.type = "text";
           titleInput.className = "subject-title-input";
-          titleInput.value = sub.name;
+          titleInput.value = sub.name || "";
           titleInput.placeholder = "Nome da matéria";
           titleInput.addEventListener("input", function () {
             userData.subjects[index].name = titleInput.value;
@@ -1045,7 +1037,7 @@
             inp.min = "0";
             inp.max = "10";
             inp.placeholder = "—";
-            inp.value = sub[f.key];
+            inp.value = sub[f.key] || "";
             inp.addEventListener("input", function () {
               userData.subjects[index][f.key] = inp.value;
               saveUserData();
@@ -1120,55 +1112,6 @@
         }
       }
 
-      // Backup Export / Import
-      btnExportBackup.addEventListener("click", function () {
-        const payload = {
-          profiles: profiles,
-          data: {}
-        };
-        profiles.forEach(function (p) {
-          try {
-            payload.data[p.id] = JSON.parse(localStorage.getItem("fametro_data_" + p.id) || "{}");
-          } catch (e) {}
-        });
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "backup_notas_faculdade.json";
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast("Backup salvo!");
-      });
-
-      btnImportBackup.addEventListener("click", function () {
-        fileImportBackup.click();
-      });
-
-      fileImportBackup.addEventListener("change", function (e) {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function (ev) {
-          try {
-            const parsed = JSON.parse(ev.target.result);
-            if (Array.isArray(parsed.profiles) && parsed.data) {
-              profiles = parsed.profiles;
-              saveProfiles();
-              Object.keys(parsed.data).forEach(function (pid) {
-                localStorage.setItem("fametro_data_" + pid, JSON.stringify(parsed.data[pid]));
-              });
-              renderProfilesScreen();
-              showToast("Backup restaurado com sucesso!");
-            }
-          } catch (err) {
-            showToast("Arquivo de backup inválido.");
-          }
-        };
-        reader.readAsText(file);
-        fileImportBackup.value = "";
-      });
-
       btnCreateProfile.addEventListener("click", createProfile);
       newProfileNameInput.addEventListener("keydown", function (e) {
         if (e.key === "Enter") {
@@ -1202,9 +1145,7 @@
         });
       });
 
-      loadProfiles();
       renderColorPicker();
-      renderProfilesScreen();
     })();
   </script>
 </body>
