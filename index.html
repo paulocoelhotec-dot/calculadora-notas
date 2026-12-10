@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Calculadora de Notas</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #263349;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --success-bg: rgba(16, 185, 129, 0.14);
+      --warning: #f59e0b;
+      --warning-bg: rgba(245, 158, 11, 0.14);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 16px 56px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-hover);
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.35);
+      padding: 8px 12px;
+      font-size: 0.84rem;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-bg);
+    }
+
+    .btn-danger-confirm {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+      padding: 8px 12px;
+      font-size: 0.84rem;
+    }
+
+    .btn-danger-confirm:hover {
+      background: #dc2626;
+    }
+
+    /* Profile Screen */
+    .profile-header {
+      text-align: center;
+      margin-bottom: 28px;
+      padding-top: 12px;
+    }
+
+    .profile-header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .profile-header p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .profiles-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .profile-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+      position: relative;
+    }
+
+    .profile-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+    }
+
+    .avatar {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+    }
+
+    .profile-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+
+    .profile-meta {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .profile-actions {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .profile-actions .btn-primary {
+      flex: 1;
+    }
+
+    .empty-profiles-msg {
+      text-align: center;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 24px 16px;
+      margin-bottom: 24px;
+      font-size: 0.92rem;
+    }
+
+    .new-profile-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .new-profile-box h2 {
+      font-size: 1.1rem;
+      margin-bottom: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .input-text {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .input-text:focus {
+      border-color: var(--primary);
+    }
+
+    .color-picker {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .color-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+
+    .color-dot.selected {
+      border-color: #fff;
+      transform: scale(1.15);
+    }
+
+    .backup-bar {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 24px;
+      flex-wrap: wrap;
+    }
+
+    .backup-bar .btn {
+      font-size: 0.82rem;
+      padding: 8px 12px;
+    }
+
+    /* Calculator Top Bar */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 20px;
+    }
+
+    .active-user-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .avatar-sm {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: #fff;
+    }
+
+    .rules-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .rule-inputs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .rule-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .rule-item input {
+      width: 58px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 8px;
+      border-radius: 7px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    /* Subject Cards */
+    .subjects-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .subject-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .subject-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .subject-title-input {
+      background: transparent;
+      border: none;
+      border-bottom: 1px dashed var(--border);
+      color: var(--text);
+      font-size: 1.12rem;
+      font-weight: 700;
+      padding: 4px 2px;
+      width: 100%;
+      max-width: 340px;
+      outline: none;
+    }
+
+    .subject-title-input:focus {
+      border-bottom-color: var(--primary);
+    }
+
+    .grades-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .grade-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .grade-box label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .grade-box input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 1.2rem;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .grade-box input::placeholder {
+      color: #475569;
+      font-weight: 400;
+    }
+
+    .result-banner {
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+
+    .status-pass {
+      background: var(--success-bg);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+    }
+
+    .status-n3 {
+      background: var(--warning-bg);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+    }
+
+    .status-fail {
+      background: var(--danger-bg);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .status-neutral {
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      color: #93c5fd;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      background: rgba(0, 0, 0, 0.25);
+    }
+
+    .n3-simulator {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.88rem;
+    }
+
+    .n3-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .n3-input-wrap input {
+      width: 72px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--text-muted);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10b981;
+      color: #06281e;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- TELA 1: SELEÇÃO DE PERFIS -->
+    <div id="view-profiles">
+      <div class="profile-header">
+        <h1>Calculadora de Notas</h1>
+        <p>Selecione seu perfil ou crie um novo. Tudo fica salvo automaticamente neste aparelho.</p>
+      </div>
+
+      <div id="profiles-grid" class="profiles-grid"></div>
+      <div id="empty-profiles-msg" class="empty-profiles-msg hidden">
+        Nenhum perfil cadastrado no momento. Crie um perfil abaixo para começar!
+      </div>
+
+      <div class="new-profile-box">
+        <h2>+ Criar Novo Perfil</h2>
+        <div class="form-group">
+          <label for="new-profile-name">Seu nome ou apelido</label>
+          <input type="text" id="new-profile-name" class="input-text" placeholder="Ex: Paulo Vitor" maxlength="28" />
+        </div>
+        <div class="form-group">
+          <label>Cor do perfil</label>
+          <div id="color-picker" class="color-picker"></div>
+        </div>
+        <button type="button" id="btn-create-profile" class="btn btn-primary" style="width: 100%; margin-top: 6px;">
+          Criar e Entrar
+        </button>
+      </div>
+
+      <div class="backup-bar">
+        <button type="button" id="btn-export-backup" class="btn btn-secondary">
+          Salvar Backup (.json)
+        </button>
+        <button type="button" id="btn-import-backup" class="btn btn-secondary">
+          Restaurar Backup
+        </button>
+        <input type="file" id="file-import-backup" accept=".json" class="hidden" />
+      </div>
+    </div>
+
+    <!-- TELA 2: CALCULADORA DO USUÁRIO -->
+    <div id="view-calculator" class="hidden">
+      <div class="top-bar">
+        <div class="active-user-info">
+          <div id="active-avatar" class="avatar-sm"></div>
+          <div>
+            <div style="font-size: 0.78rem; color: var(--text-muted);">Perfil ativo</div>
+            <div id="active-user-name" style="font-weight: 700; font-size: 1.05rem;"></div>
+          </div>
+        </div>
+        <button type="button" id="btn-switch-user" class="btn btn-secondary">
+          Trocar Usuário
+        </button>
+      </div>
+
+      <div class="rules-bar">
+        <div class="rule-inputs">
+          <div class="rule-item">
+            <span>Média Direta:</span>
+            <input type="number" id="rule-pass" step="0.5" min="1" max="10" value="6" />
+          </div>
+          <div class="rule-item">
+            <span>Corte N3:</span>
+            <input type="number" id="rule-n3-min" step="0.5" min="0" max="10" value="4" />
+          </div>
+          <div class="rule-item">
+            <span>Média Pós-N3:</span>
+            <input type="number" id="rule-n3-pass" step="0.5" min="1" max="10" value="5" />
+          </div>
+        </div>
+        <button type="button" id="btn-add-subject" class="btn btn-primary">
+          + Adicionar Matéria
+        </button>
+      </div>
+
+      <div id="subjects-list" class="subjects-list"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    (function () {
+      const COLORS = ["#3b82f6", "#10b981", "#8b5cf6", "#f59e0b", "#ef4444", "#ec4899", "#06b6d4"];
+      const PROFILES_KEY = "fametro_calc_profiles_v3";
+      const INITIALIZED_KEY = "fametro_calc_initialized_v3";
+
+      let selectedColor = COLORS[0];
+      let profiles = [];
+      let activeProfileId = null;
+      let confirmDeleteId = null;
+      let confirmDeleteTimer = null;
+
+      let userData = {
+        rules: { pass: 6, n3Min: 4, n3Pass: 5 },
+        subjects: []
+      };
+
+      const viewProfiles = document.getElementById("view-profiles");
+      const viewCalculator = document.getElementById("view-calculator");
+      const profilesGrid = document.getElementById("profiles-grid");
+      const emptyProfilesMsg = document.getElementById("empty-profiles-msg");
+      const newProfileNameInput = document.getElementById("new-profile-name");
+      const colorPicker = document.getElementById("color-picker");
+      const btnCreateProfile = document.getElementById("btn-create-profile");
+      const btnSwitchUser = document.getElementById("btn-switch-user");
+      const activeAvatar = document.getElementById("active-avatar");
+      const activeUserName = document.getElementById("active-user-name");
+      const rulePassInput = document.getElementById("rule-pass");
+      const ruleN3MinInput = document.getElementById("rule-n3-min");
+      const ruleN3PassInput = document.getElementById("rule-n3-pass");
+      const btnAddSubject = document.getElementById("btn-add-subject");
+      const subjectsList = document.getElementById("subjects-list");
+      const btnExportBackup = document.getElementById("btn-export-backup");
+      const btnImportBackup = document.getElementById("btn-import-backup");
+      const fileImportBackup = document.getElementById("file-import-backup");
+      const toastEl = document.getElementById("toast");
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove("hidden");
+        setTimeout(function () {
+          toastEl.classList.add("hidden");
+        }, 2800);
+      }
+
+      function loadProfiles() {
+        const raw = localStorage.getItem(PROFILES_KEY);
+        const alreadyInit = localStorage.getItem(INITIALIZED_KEY);
+
+        if (raw) {
+          try {
+            profiles = JSON.parse(raw);
+          } catch (e) {
+            profiles = [];
+          }
+        }
+
+        if (!alreadyInit && (!Array.isArray(profiles) || profiles.length === 0)) {
+          const defaultId = "user_" + Date.now();
+          profiles = [{ id: defaultId, name: "Meu Perfil", color: COLORS[0] }];
+          saveProfiles();
+
+          const defaultData = {
+            rules: { pass: 6, n3Min: 4, n3Pass: 5 },
+            subjects: [
+              { id: "sub_1", name: "Tecnologias Veiculares", n1: "7.5", parcial: "9", n2: "", n3: "" },
+              { id: "sub_2", name: "Matéria Exemplo 2", n1: "0", parcial: "7.5", n2: "", n3: "" }
+            ]
+          };
+          localStorage.setItem("fametro_data_" + defaultId, JSON.stringify(defaultData));
+        }
+      }
+
+      function saveProfiles() {
+        localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
+        localStorage.setItem(INITIALIZED_KEY, "1");
+      }
+
+      function getInitials(name) {
+        const parts = name.trim().split(/\s+/);
+        if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      }
+
+      function renderColorPicker() {
+        colorPicker.innerHTML = "";
+        COLORS.forEach(function (color) {
+          const dot = document.createElement("button");
+          dot.type = "button";
+          dot.className = "color-dot" + (color === selectedColor ? " selected" : "");
+          dot.style.backgroundColor = color;
+          dot.setAttribute("aria-label", "Selecionar cor " + color);
+          dot.addEventListener("click", function () {
+            selectedColor = color;
+            renderColorPicker();
+          });
+          colorPicker.appendChild(dot);
+        });
+      }
+
+      function renderProfilesScreen() {
+        profilesGrid.innerHTML = "";
+
+        if (profiles.length === 0) {
+          profilesGrid.classList.add("hidden");
+          emptyProfilesMsg.classList.remove("hidden");
+          return;
+        }
+
+        profilesGrid.classList.remove("hidden");
+        emptyProfilesMsg.classList.add("hidden");
+
+        profiles.forEach(function (profile) {
+          let subCount = 0;
+          try {
+            const d = JSON.parse(localStorage.getItem("fametro_data_" + profile.id) || "{}");
+            if (Array.isArray(d.subjects)) subCount = d.subjects.length;
+          } catch (e) {}
+
+          const card = document.createElement("div");
+          card.className = "profile-card";
+
+          const avatar = document.createElement("div");
+          avatar.className = "avatar";
+          avatar.style.backgroundColor = profile.color || COLORS[0];
+          avatar.textContent = getInitials(profile.name);
+
+          const title = document.createElement("div");
+          title.className = "profile-name";
+          title.textContent = profile.name;
+
+          const meta = document.createElement("div");
+          meta.className = "profile-meta";
+          meta.textContent = subCount === 1 ? "1 matéria cadastrada" : subCount + " matérias cadastradas";
+
+          const actions = document.createElement("div");
+          actions.className = "profile-actions";
+
+          const enterBtn = document.createElement("button");
+          enterBtn.type = "button";
+          enterBtn.className = "btn btn-primary";
+          enterBtn.textContent = "Entrar";
+          enterBtn.addEventListener("click", function () {
+            openProfile(profile.id);
+          });
+
+          const isConfirming = confirmDeleteId === profile.id;
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = isConfirming ? "btn btn-danger-confirm" : "btn btn-danger";
+          delBtn.textContent = isConfirming ? "Confirmar?" : "Apagar";
+
+          delBtn.addEventListener("click", function () {
+            if (confirmDeleteId === profile.id) {
+              clearTimeout(confirmDeleteTimer);
+              confirmDeleteId = null;
+              deleteProfile(profile.id);
+            } else {
+              confirmDeleteId = profile.id;
+              renderProfilesScreen();
+              clearTimeout(confirmDeleteTimer);
+              confirmDeleteTimer = setTimeout(function () {
+                confirmDeleteId = null;
+                renderProfilesScreen();
+              }, 3500);
+            }
+          });
+
+          actions.appendChild(enterBtn);
+          actions.appendChild(delBtn);
+
+          card.appendChild(avatar);
+          card.appendChild(title);
+          card.appendChild(meta);
+          card.appendChild(actions);
+          profilesGrid.appendChild(card);
+        });
+      }
+
+      function createProfile() {
+        const name = newProfileNameInput.value.trim();
+        if (!name) {
+          newProfileNameInput.focus();
+          return;
+        }
+        const id = "user_" + Date.now();
+        profiles.push({ id: id, name: name, color: selectedColor });
+        saveProfiles();
+
+        const initialUserData = {
+          rules: { pass: 6, n3Min: 4, n3Pass: 5 },
+          subjects: [
+            { id: "sub_" + Date.now(), name: "Disciplina 1", n1: "", parcial: "", n2: "", n3: "" }
+          ]
+        };
+        localStorage.setItem("fametro_data_" + id, JSON.stringify(initialUserData));
+        newProfileNameInput.value = "";
+        openProfile(id);
+      }
+
+      function deleteProfile(id) {
+        profiles = profiles.filter(function (p) {
+          return p.id !== id;
+        });
+        saveProfiles();
+        localStorage.removeItem("fametro_data_" + id);
+        renderProfilesScreen();
+        showToast("Perfil apagado.");
+      }
+
+      function openProfile(id) {
+        const profile = profiles.find(function (p) {
+          return p.id === id;
+        });
+        if (!profile) return;
+
+        confirmDeleteId = null;
+        activeProfileId = id;
+        activeAvatar.style.backgroundColor = profile.color || COLORS[0];
+        activeAvatar.textContent = getInitials(profile.name);
+        activeUserName.textContent = profile.name;
+
+        const raw = localStorage.getItem("fametro_data_" + id);
+        if (raw) {
+          try {
+            userData = JSON.parse(raw);
+          } catch (e) {
+            userData = { rules: { pass: 6, n3Min: 4, n3Pass: 5 }, subjects: [] };
+          }
+        } else {
+          userData = { rules: { pass: 6, n3Min: 4, n3Pass: 5 }, subjects: [] };
+        }
+
+        if (!userData.rules) userData.rules = { pass: 6, n3Min: 4, n3Pass: 5 };
+        if (!Array.isArray(userData.subjects)) userData.subjects = [];
+
+        rulePassInput.value = userData.rules.pass;
+        ruleN3MinInput.value = userData.rules.n3Min;
+        ruleN3PassInput.value = userData.rules.n3Pass;
+
+        viewProfiles.classList.add("hidden");
+        viewCalculator.classList.remove("hidden");
+        renderSubjects();
+      }
+
+      function switchToProfiles() {
+        activeProfileId = null;
+        confirmDeleteId = null;
+        viewCalculator.classList.add("hidden");
+        viewProfiles.classList.remove("hidden");
+        renderProfilesScreen();
+      }
+
+      function saveUserData() {
+        if (!activeProfileId) return;
+        localStorage.setItem("fametro_data_" + activeProfileId, JSON.stringify(userData));
+      }
+
+      function parseGrade(val) {
+        if (val === "" || val === null || val === undefined) return null;
+        const num = parseFloat(String(val).replace(",", "."));
+        if (isNaN(num)) return null;
+        return Math.max(0, Math.min(10, num));
+      }
+
+      function fmt(num) {
+        return Number(num.toFixed(2)).toString().replace(".", ",");
+      }
+
+      function calculateSubjectStatus(sub) {
+        const passTarget = parseFloat(userData.rules.pass) || 6;
+        const n3MinTarget = parseFloat(userData.rules.n3Min) || 4;
+        const n3PassTarget = parseFloat(userData.rules.n3Pass) || 5;
+
+        const n1 = parseGrade(sub.n1);
+        const parcial = parseGrade(sub.parcial);
+        const n2 = parseGrade(sub.n2);
+        const n3 = parseGrade(sub.n3);
+
+        if (n1 === null || parcial === null) {
+          return {
+            type: "neutral",
+            badge: "Aguardando notas",
+            text: "Preencha pelo menos N1 e Parcial para calcular quanto precisa na N2.",
+            showN3: false
+          };
+        }
+
+        if (n2 === null) {
+          const neededPass = 4 * passTarget - 2 * n1 - parcial;
+          const neededN3 = 4 * n3MinTarget - 2 * n1 - parcial;
+          const maxPossible = (n1 + (parcial + 10) / 2) / 2;
+
+          if (neededPass <= 0) {
+            const minMedia = (n1 + parcial / 2) / 2;
+            return {
+              type: "pass",
+              badge: "Já passou!",
+              text: "Você precisa de 0 na N2! Mesmo zerando a N2 sua média já é " + fmt(minMedia) + ".",
+              showN3: false
+            };
+          }
+
+          if (neededPass <= 10) {
+            return {
+              type: "neutral",
+              badge: "Na disputa",
+              text: "Precisa tirar " + fmt(neededPass) + " na N2 para passar direto (média " + fmt(passTarget) + ").",
+              showN3: false
+            };
+          }
+
+          if (neededN3 <= 10) {
+            const reqN2ForN3 = Math.max(0, neededN3);
+            return {
+              type: "n3",
+              badge: "Vai para N3",
+              text: "Não passa direto (máx. " + fmt(maxPossible) + "). Precisa de " + fmt(reqN2ForN3) + " na N2 para ir à N3.",
+              showN3: false
+            };
+          }
+
+          return {
+            type: "fail",
+            badge: "Sem chance",
+            text: "Mesmo tirando 10 na N2, sua média máxima será " + fmt(maxPossible) + " (abaixo do corte " + fmt(n3MinTarget) + ").",
+            showN3: false
+          };
+        }
+
+        const mediaGeral = (n1 + (parcial + n2) / 2) / 2;
+
+        if (mediaGeral >= passTarget) {
+          return {
+            type: "pass",
+            badge: "Aprovado",
+            text: "Média Geral: " + fmt(mediaGeral) + " — Aprovado direto!",
+            showN3: false
+          };
+        }
+
+        if (mediaGeral < n3MinTarget) {
+          return {
+            type: "fail",
+            badge: "Reprovado",
+            text: "Média Geral: " + fmt(mediaGeral) + " — Abaixo do corte de " + fmt(n3MinTarget) + " para N3.",
+            showN3: false
+          };
+        }
+
+        const neededInN3 = Math.max(0, 2 * n3PassTarget - mediaGeral);
+        if (n3 === null) {
+          return {
+            type: "n3",
+            badge: "Exame Final (N3)",
+            text: "Média Geral: " + fmt(mediaGeral) + ". Precisa tirar " + fmt(neededInN3) + " na N3 para atingir " + fmt(n3PassTarget) + ".",
+            showN3: true,
+            neededInN3: neededInN3,
+            mediaGeral: mediaGeral
+          };
+        }
+
+        const mediaFinal = (mediaGeral + n3) / 2;
+        if (mediaFinal >= n3PassTarget) {
+          return {
+            type: "pass",
+            badge: "Aprovado na N3",
+            text: "Média Geral: " + fmt(mediaGeral) + " | Média Final pós-N3: " + fmt(mediaFinal) + " — Aprovado!",
+            showN3: true,
+            neededInN3: neededInN3,
+            mediaGeral: mediaGeral
+          };
+        } else {
+          return {
+            type: "fail",
+            badge: "Reprovado na N3",
+            text: "Média Geral: " + fmt(mediaGeral) + " | Média Final pós-N3: " + fmt(mediaFinal) + " (precisava de " + fmt(n3PassTarget) + ").",
+            showN3: true,
+            neededInN3: neededInN3,
+            mediaGeral: mediaGeral
+          };
+        }
+      }
+
+      function renderSubjects() {
+        subjectsList.innerHTML = "";
+
+        if (userData.subjects.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = "Nenhuma matéria adicionada neste perfil. Clique em '+ Adicionar Matéria' acima.";
+          subjectsList.appendChild(empty);
+          return;
+        }
+
+        userData.subjects.forEach(function (sub, index) {
+          const card = document.createElement("div");
+          card.className = "subject-card";
+
+          const top = document.createElement("div");
+          top.className = "subject-top";
+
+          const titleInput = document.createElement("input");
+          titleInput.type = "text";
+          titleInput.className = "subject-title-input";
+          titleInput.value = sub.name;
+          titleInput.placeholder = "Nome da matéria";
+          titleInput.addEventListener("input", function () {
+            userData.subjects[index].name = titleInput.value;
+            saveUserData();
+          });
+
+          const removeBtn = document.createElement("button");
+          removeBtn.type = "button";
+          removeBtn.className = "btn btn-danger";
+          removeBtn.textContent = "Remover";
+          removeBtn.addEventListener("click", function () {
+            userData.subjects.splice(index, 1);
+            saveUserData();
+            renderSubjects();
+          });
+
+          top.appendChild(titleInput);
+          top.appendChild(removeBtn);
+
+          const grid = document.createElement("div");
+          grid.className = "grades-grid";
+
+          const fields = [
+            { key: "n1", label: "N1", weight: "50%" },
+            { key: "parcial", label: "Parcial", weight: "25%" },
+            { key: "n2", label: "N2 (Prova)", weight: "25%" }
+          ];
+
+          fields.forEach(function (f) {
+            const box = document.createElement("div");
+            box.className = "grade-box";
+
+            const lbl = document.createElement("label");
+            lbl.innerHTML = "<span>" + f.label + "</span><span>" + f.weight + "</span>";
+
+            const inp = document.createElement("input");
+            inp.type = "number";
+            inp.step = "0.1";
+            inp.min = "0";
+            inp.max = "10";
+            inp.placeholder = "—";
+            inp.value = sub[f.key];
+            inp.addEventListener("input", function () {
+              userData.subjects[index][f.key] = inp.value;
+              saveUserData();
+              updateCardResult(card, index);
+            });
+
+            box.appendChild(lbl);
+            box.appendChild(inp);
+            grid.appendChild(box);
+          });
+
+          const resultContainer = document.createElement("div");
+          resultContainer.className = "result-container";
+
+          card.appendChild(top);
+          card.appendChild(grid);
+          card.appendChild(resultContainer);
+          subjectsList.appendChild(card);
+
+          updateCardResult(card, index);
+        });
+      }
+
+      function updateCardResult(card, index) {
+        const sub = userData.subjects[index];
+        const status = calculateSubjectStatus(sub);
+        const container = card.querySelector(".result-container");
+        container.innerHTML = "";
+
+        const banner = document.createElement("div");
+        banner.className = "result-banner status-" + status.type;
+
+        const textSpan = document.createElement("span");
+        textSpan.textContent = status.text;
+
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = status.badge;
+
+        banner.appendChild(textSpan);
+        banner.appendChild(badge);
+        container.appendChild(banner);
+
+        if (status.showN3) {
+          const n3Row = document.createElement("div");
+          n3Row.className = "n3-simulator";
+
+          const hint = document.createElement("span");
+          hint.style.color = "var(--text-muted)";
+          hint.textContent = "Simular nota da N3 (meta " + fmt(status.neededInN3) + "):";
+
+          const wrap = document.createElement("div");
+          wrap.className = "n3-input-wrap";
+
+          const n3Inp = document.createElement("input");
+          n3Inp.type = "number";
+          n3Inp.step = "0.1";
+          n3Inp.min = "0";
+          n3Inp.max = "10";
+          n3Inp.placeholder = "N3";
+          n3Inp.value = sub.n3 || "";
+          n3Inp.addEventListener("input", function () {
+            userData.subjects[index].n3 = n3Inp.value;
+            saveUserData();
+            updateCardResult(card, index);
+          });
+
+          wrap.appendChild(n3Inp);
+          n3Row.appendChild(hint);
+          n3Row.appendChild(wrap);
+          container.appendChild(n3Row);
+        }
+      }
+
+      // Backup Export / Import
+      btnExportBackup.addEventListener("click", function () {
+        const payload = {
+          profiles: profiles,
+          data: {}
+        };
+        profiles.forEach(function (p) {
+          try {
+            payload.data[p.id] = JSON.parse(localStorage.getItem("fametro_data_" + p.id) || "{}");
+          } catch (e) {}
+        });
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "backup_notas_faculdade.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Backup salvo!");
+      });
+
+      btnImportBackup.addEventListener("click", function () {
+        fileImportBackup.click();
+      });
+
+      fileImportBackup.addEventListener("change", function (e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (Array.isArray(parsed.profiles) && parsed.data) {
+              profiles = parsed.profiles;
+              saveProfiles();
+              Object.keys(parsed.data).forEach(function (pid) {
+                localStorage.setItem("fametro_data_" + pid, JSON.stringify(parsed.data[pid]));
+              });
+              renderProfilesScreen();
+              showToast("Backup restaurado com sucesso!");
+            }
+          } catch (err) {
+            showToast("Arquivo de backup inválido.");
+          }
+        };
+        reader.readAsText(file);
+        fileImportBackup.value = "";
+      });
+
+      btnCreateProfile.addEventListener("click", createProfile);
+      newProfileNameInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          createProfile();
+        }
+      });
+
+      btnSwitchUser.addEventListener("click", switchToProfiles);
+
+      btnAddSubject.addEventListener("click", function () {
+        userData.subjects.push({
+          id: "sub_" + Date.now(),
+          name: "Nova Matéria " + (userData.subjects.length + 1),
+          n1: "",
+          parcial: "",
+          n2: "",
+          n3: ""
+        });
+        saveUserData();
+        renderSubjects();
+      });
+
+      [rulePassInput, ruleN3MinInput, ruleN3PassInput].forEach(function (inp) {
+        inp.addEventListener("input", function () {
+          userData.rules.pass = parseFloat(rulePassInput.value) || 6;
+          userData.rules.n3Min = parseFloat(ruleN3MinInput.value) || 4;
+          userData.rules.n3Pass = parseFloat(ruleN3PassInput.value) || 5;
+          saveUserData();
+          renderSubjects();
+        });
+      });
+
+      loadProfiles();
+      renderColorPicker();
+      renderProfilesScreen();
+    })();
+  </script>
+</body>
+</html>
